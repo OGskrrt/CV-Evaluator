@@ -3,7 +3,11 @@
 A FastAPI project that allows uploading CVs (PDFs) to generate **static analysis** (technology score, years of experience, education extraction), **dynamic analysis** (job fit score, XGBoost salary prediction) and **Gemini-based ATS evaluation**.
 
 The front-end is a single page (`templates/wow.html`) served through FastAPI.
+
+
 *** Example CV to test engine is provided as CVVV.pdf ***
+
+
 ---
 <img width="1272" height="1267" alt="image" src="https://github.com/user-attachments/assets/5fac9815-0d8b-4d94-bd00-caa410bb74b2" />
 <img width="1276" height="1264" alt="image" src="https://github.com/user-attachments/assets/ee2109b6-bee0-4595-ae68-d7db0ea0cd7d" />
