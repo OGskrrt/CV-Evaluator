@@ -5,6 +5,10 @@ A FastAPI project that allows uploading CVs (PDFs) to generate **static analysis
 The front-end is a single page (`templates/wow.html`) served through FastAPI.
 
 ---
+<img width="1272" height="1267" alt="image" src="https://github.com/user-attachments/assets/5fac9815-0d8b-4d94-bd00-caa410bb74b2" />
+<img width="1276" height="1264" alt="image" src="https://github.com/user-attachments/assets/ee2109b6-bee0-4595-ae68-d7db0ea0cd7d" />
+<img width="1261" height="1270" alt="image" src="https://github.com/user-attachments/assets/be7f30aa-94af-4d52-95a1-84c49248228e" />
+<img width="1262" height="1264" alt="image" src="https://github.com/user-attachments/assets/6d1fb29c-0d4f-4cfc-b497-7b9bdb208efa" />
 
 ## ✨ Features
 
