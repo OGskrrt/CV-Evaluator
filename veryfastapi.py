@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, Form, UploadFile, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import traceback
 import json
-from CV_engine import CV_Engine_Static
+from CV_engine import CV_Engine_Dynamic, CV_Engine_Static
 
 ROOT_DIR = Path(__file__).resolve().parent
 HTML_DIR = ROOT_DIR / "templates" / "wow.html"
@@ -32,9 +32,10 @@ async def health_check():
     return {"status": "healthy", "message": "CV Evaluator API is running"}
 
 cv_engine_static_results = {}
+cv_engine_dynamic_results = {}
 
 @app.post("/analyze")
-async def analyze_cv(file: UploadFile = File(...)):
+async def analyze_cv(file: UploadFile = File(...), position_text: str = Form(None)):
     try:
         if not file.filename.lower().endswith('.pdf'):
             raise HTTPException(status_code=400, detail="Only PDF files are supported")
@@ -48,13 +49,26 @@ async def analyze_cv(file: UploadFile = File(...)):
             tmp_file_path = tmp_file.name
 
         try:
-            cv_engine = CV_Engine_Static(tmp_file_path)
-            results = cv_engine.return_all()
-            print("Analysis results:", results)
+            cv_engine_static = CV_Engine_Static(tmp_file_path)
+            results = cv_engine_static.return_all()
+            #print("Analysis results:", results)
+
+            cv_engine_dynamic = CV_Engine_Dynamic(
+                cv_text=results["CV_text"],
+                position_text=position_text,
+                tech_score=results["Tech_score"],
+                tech_count=results["Tech_count"],
+                exp_years=results["Exp_years"],
+                degree_level=results["Education_data"]["degrees"][0] if results["Education_data"]["degrees"] else "none",
+                field_of_study=results["Education_data"]["fields"][0] if results["Education_data"]["fields"] else "Other"
+            )
+            dynamic_results = cv_engine_dynamic.return_dynamic()
+            print("Dynamic analysis results:", dynamic_results)
 
             return JSONResponse(content={
                 "success": True,
-                "results": results
+                "results": results,
+                "dynamic_results": dynamic_results
             })
 
         finally:
@@ -67,20 +81,6 @@ async def analyze_cv(file: UploadFile = File(...)):
             content={"success": False, "error": str(e)}
         )
 
-
-
-
-"""@app.get("/results.html", response_class=JSONResponse)
-def results_page():
-    global cv_engine_static_results
-
-    if not cv_engine_static_results:
-        return JSONResponse(
-            content={"success": False, "error": "No results found! Please analyze a CV first."},
-            status_code=404
-        )
-
-    return JSONResponse(content={"success": True, "results": cv_engine_static_results})"""
 
 
 

@@ -1,6 +1,13 @@
+from pyexpat import features
 import fitz
 import re
+import joblib
+import pandas as pd
+from pyparsing import col
 import CE_tech_weights as t_w
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import xgboost as xgb
 
 
 class CV_Engine_Static:
@@ -171,6 +178,162 @@ class CV_Engine_Static:
             "Education_data": self.education_data,
             "CV_score_static": self.CV_score_static
         }
+    
+import os
+#import google.generativeai as genai
+#
+#genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+#
+#from google import genai
+#
+#client = genai.Client()
+
+class CV_Engine_Dynamic:
+    def __init__(self, cv_text, position_text, tech_score, tech_count, exp_years, degree_level, field_of_study):
+        self.cv_text = cv_text
+        self.position_text = position_text
+        self.tech_score = tech_score
+        self.tech_count = tech_count
+        self.exp_years = exp_years
+        self.degree_level = degree_level
+        self.field_of_study = field_of_study
+        if position_text:
+            self.job_fit_score = self.compute_job_fit(cv_text, position_text)
+
+        self.salary_prediction = self.get_salary_pred_xgboost(tech_score, tech_count, exp_years, degree_level, field_of_study)
+        self.gemini_analysis = self.get_gemini_analyze(cv_text)
 
 
+    def compute_job_fit(self, cv_text, job_desc) -> float:
+        exp_sections = " ".join([str(x) for x in self.exp_section_text(cv_text)])
+        skills_sections = " ".join([str(x) for x in self.skills(cv_text)])
+        education_sections = " ".join([str(x) for x in self.education(cv_text)])
+        projects_sections = " ".join([str(x) for x in self.projects(cv_text)])
+
+        text = " ".join([exp_sections, skills_sections, education_sections, projects_sections])
+
+        vectorizer = TfidfVectorizer(stop_words="english")
+        vectors = vectorizer.fit_transform([text, job_desc])
+
+        sim = cosine_similarity(vectors[0], vectors[1])[0][0]
+        return round(sim * 100, 2)
+
+
+    def get_gemini_analyze(self, cv_text: str) -> dict:
+        """Gemini API ile CV analizini yapar"""
+
+        prompt = f"""
+        You are an expert career advisor and ATS (Applicant Tracking System) consultant. 
+        Carefully analyze the following CV:
+
+        CV Content:
+        {cv_text}
+
+        Your tasks:
+        1. Check if the CV is ATS-compatible (structure, keywords, formatting).
+        2. Identify and list the main technologies and tools mentioned in the CV.
+        3. Extract the candidate's strengths.
+        4. Extract the candidate's weaknesses or missing points.
+        5. Provide concrete, practical suggestions to improve this CV for job applications.
+
+        Return your answer strictly in JSON format with the following keys:
+        - ats_compatible (boolean)
+        - technologies (list of strings)
+        - strengths (list of strings)
+        - weaknesses (list of strings)
+        - suggestions (list of strings)
+        """
+
+
+        #response = client.models.generate_content(
+        #    model="gemini-2.5-flash",
+        #    contents=prompt,
+        #)
+        response = 'nice try didi'
+
+        return response
+        
+    
+    def get_salary_pred_xgboost(self, tech_score, tech_count, exp_years, degree_level, field_of_study):
+        
+        model = joblib.load("xgb_salary_model.pkl")
+        features = joblib.load("xgb_salary_features.pkl")
+        data = {
+            "tech_score": [tech_score],
+            "tech_count": [tech_count],
+            "exp_years": [exp_years],
+            "degree_level": [degree_level],
+            "field_of_study": [field_of_study]
+        }
+        cv_df = pd.DataFrame(data)
+
+
+        cv_df = pd.get_dummies(cv_df, columns=["degree_level", "field_of_study"], drop_first=False)
+        for col in features:
+            if col not in cv_df.columns:
+                cv_df[col] = 0
+
+        cv_df = cv_df[features]
+
+        predicted_salary = model.predict(cv_df)[0]
+        return float(predicted_salary) 
+    
+    def return_dynamic(self):
+        print("Returning dynamic analysis results.")
+        result = {
+            "Job_fit_score": getattr(self, 'job_fit_score', None),
+            "Salary_prediction": self.salary_prediction,
+            "Gemini_analysis": self.gemini_analysis
+        }
+        print(f"Dynamic Analysis Results: {result}")
+        return result
+    
+    def exp_section_text(self, cv_text):
+        exp_sections = re.findall(
+        r'\b(Experience|EXPERIENCE|Experience and Internship|EXPERIENCE AND INTERNSHIP|Work|WORK|Employment|EMPLOYMENT|Professional|PROFESSIONAL|Career|CAREER|Jobs?|JOBS?)\b(.*?)(?=\b(Skills|SKILLS|Technical Skills|TECHNICAL SKILLS|Technologies|TECHNOLOGIES|Positions|POSITIONS|Programming|PROGRAMMING|Competencies|COMPETENCIES|Expertise|EXPERTISE|Tools|TOOLS|Softwares|SOFTWARES|Languages|LANGUAGES|Frameworks|FRAMEWORKS|Experience|EXPERIENCE|Education|EDUCATION|Projects|PROJECTS|References|REFERENCES|Contact|CONTACT|Experience and Internship|EXPERIENCE AND INTERNSHIP|Work|WORK|Employment|EMPLOYMENT|Professional|PROFESSIONAL|Career|CAREER|JobsProjects|JOBSPROJECTS|Personal Projects|PERSONAL PROJECTS|Academic Projects|ACADEMIC PROJECTS|Portfolio|PORTFOLIO|Work Projects|WORK PROJECTS|Professional Projects|PROFESSIONAL PROJECTS|Key Projects|KEY PROJECTS)\b|$)', 
+        cv_text, re.DOTALL
+        )
+
+        filtered_exp_sections = []
+        for title, content, rest in exp_sections:
+            section_text = f"{title} {content}"
+            if not re.search(r"(volunteer|Volunteer|VOLUNTEER|volunteering|Volunteering|VOLUNTEERING|voluntary|Voluntary|VOLUNTARY)", section_text):
+                filtered_exp_sections.append((title, content, rest))
+
+        return filtered_exp_sections
+    
+    def skills(self, cv_text):
+        skills_sections = re.findall(
+            r'\b(Skills|SKILLS|Technical Skills|TECHNICAL SKILLS|Technologies|TECHNOLOGIES|Programming|PROGRAMMING|Competencies|COMPETENCIES|Expertise|EXPERTISE|Tools|TOOLS|Positions|POSITIONS|Softwares|SOFTWARES|Languages|LANGUAGES|Frameworks|FRAMEWORKS)\b(.*?)(?=\b(Skills|SKILLS|Technical Skills|TECHNICAL SKILLS|Technologies|TECHNOLOGIES|Positions|POSITIONS|Programming|PROGRAMMING|Competencies|COMPETENCIES|Expertise|EXPERTISE|Tools|TOOLS|Softwares|SOFTWARES|Languages|LANGUAGES|Frameworks|FRAMEWORKS|Experience|EXPERIENCE|Education|EDUCATION|Projects|PROJECTS|References|REFERENCES|Contact|CONTACT|Experience and Internship|EXPERIENCE AND INTERNSHIP|Work|WORK|Employment|EMPLOYMENT|Professional|PROFESSIONAL|Career|CAREER|JobsProjects|JOBSPROJECTS|Personal Projects|PERSONAL PROJECTS|Academic Projects|ACADEMIC PROJECTS|Portfolio|PORTFOLIO|Work Projects|WORK PROJECTS|Professional Projects|PROFESSIONAL PROJECTS|Key Projects|KEY PROJECTS)\b|$)',
+            cv_text,
+            re.DOTALL
+        )
+
+        clean_sections = []
+        for title, content, _ in skills_sections:
+            clean_title = re.sub(r'[^\w\s]', '', title).strip()
+            clean_sections.append((clean_title, content))
+
+        return clean_sections
+
+    def education(self, cv_text):
+        education_sections = re.findall(
+            r'\b(Education|EDUCATION|Academic|ACADEMIC|School|SCHOOL|Studies|STUDIES)\b(.*?)(?=\b(Skills|SKILLS|Technical Skills|TECHNICAL SKILLS|Technologies|TECHNOLOGIES|Positions|POSITIONS|Programming|PROGRAMMING|Competencies|COMPETENCIES|Expertise|EXPERTISE|Tools|TOOLS|Softwares|SOFTWARES|Languages|LANGUAGES|Frameworks|FRAMEWORKS|Experience|EXPERIENCE|Education|EDUCATION|Projects|PROJECTS|References|REFERENCES|Contact|CONTACT|Experience and Internship|EXPERIENCE AND INTERNSHIP|Work|WORK|Employment|EMPLOYMENT|Professional|PROFESSIONAL|Career|CAREER|JobsProjects|JOBSPROJECTS|Personal Projects|PERSONAL PROJECTS|Academic Projects|ACADEMIC PROJECTS|Portfolio|PORTFOLIO|Work Projects|WORK PROJECTS|Professional Projects|PROFESSIONAL PROJECTS|Key Projects|KEY PROJECTS)\b|$)',
+            cv_text,
+            re.DOTALL
+        )
+        return education_sections
+    
+    def projects(self, cv_text):
+        projects_sections = re.findall(
+            r'\b(Projects|PROJECTS|Personal Projects|PERSONAL PROJECTS|Academic Projects|ACADEMIC PROJECTS|Portfolio|PORTFOLIO|Work Projects|WORK PROJECTS|Professional Projects|PROFESSIONAL PROJECTS|Key Projects|KEY PROJECTS)\b(.*?)(?=\b(Skills|SKILLS|Technical Skills|TECHNICAL SKILLS|Technologies|TECHNOLOGIES|Positions|POSITIONS|Programming|PROGRAMMING|Competencies|COMPETENCIES|Expertise|EXPERTISE|Tools|TOOLS|Softwares|SOFTWARES|Languages|LANGUAGES|Frameworks|FRAMEWORKS|Experience|EXPERIENCE|Education|EDUCATION|Projects|PROJECTS|References|REFERENCES|Contact|CONTACT|Experience and Internship|EXPERIENCE AND INTERNSHIP|Work|WORK|Employment|EMPLOYMENT|Professional|PROFESSIONAL|Career|CAREER|JobsProjects|JOBSPROJECTS|Personal Projects|PERSONAL PROJECTS|Academic Projects|ACADEMIC PROJECTS|Portfolio|PORTFOLIO|Work Projects|WORK PROJECTS|Professional Projects|PROFESSIONAL PROJECTS|Key Projects|KEY PROJECTS)\b|$)',
+            cv_text,
+            re.DOTALL
+        )
+        return projects_sections
+    
+
+            
+    
+        
 
