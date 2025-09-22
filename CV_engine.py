@@ -192,11 +192,11 @@ if os.path.exists("gemini_api_key.txt"):
 if API_KEY:
     import google.generativeai as genai
     genai.configure(api_key=API_KEY)
-    from google import genai
-    client = genai.Client(api_key=API_KEY)
+    client = genai
 else:
     client = None
 
+model = genai.GenerativeModel("gemini-1.5-flash") 
 
 class CV_Engine_Dynamic:
     def __init__(self, cv_text, position_text, tech_score, tech_count, exp_years, degree_level, field_of_study):
@@ -230,7 +230,6 @@ class CV_Engine_Dynamic:
 
 
     def get_gemini_analyze(self, cv_text: str) -> dict:
-        # API yoksa deterministik döndür
         if client is None:
             return {"error": "No API Key provided. Gemini API is not configured properly."}
 
@@ -256,10 +255,7 @@ class CV_Engine_Dynamic:
         - suggestions (list of strings)
         """
 
-        resp = client.models.generate_content(
-            model="gemini-2.0-flash",
-            contents=prompt
-        )
+        resp = model.generate_content(prompt)
 
         import json, re
         text = (resp.text or "").strip()
@@ -315,13 +311,11 @@ class CV_Engine_Dynamic:
         return float(predicted_salary) 
     
     def return_dynamic(self):
-        print("Returning dynamic analysis results.")
         result = {
             "Job_fit_score": getattr(self, 'job_fit_score', None),
             "Salary_prediction": self.salary_prediction,
             "Gemini_analysis": self.gemini_analysis
         }
-        print(f"Dynamic Analysis Results: {result}")
         return result
     
     def exp_section_text(self, cv_text):

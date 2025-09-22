@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+pymupdf
+scikit-learn
+xgboost
+joblib
+pandas
+numpy
+pyparsing
+jinja2
+aiofiles
+google-generativeai
+python-dotenv
+requests
+python-multipart

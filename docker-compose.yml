@@ -1,0 +1,12 @@
+version: "3.9"
+
+services:
+  cv-app:
+    build: .
+    container_name: cv-app
+    ports:
+      - "12000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
