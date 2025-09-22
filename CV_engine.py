@@ -13,12 +13,19 @@ import xgboost as xgb
 
 class CV_Engine_Static:
     def __init__(self, pdf_file):
+        # Init and Static Analysis pipeline here. 
         self.pdf_file = pdf_file
+        # Extract text from PDF
         self.cv_text = self.extract_text()
+        # Experience text extraction
         self.exp_sections = self.exp_section_text(self.cv_text)
+        # Skills text extraction
         self.skills_sections = self.skills(self.cv_text)
+        # Education text extraction
         self.education_sections = self.education(self.cv_text)
+        # Projects text extraction
         self.projects_sections = self.projects(self.cv_text)
+        # Calculate Tech Score, Tech Count, Experience Years, Education Data and CV Static Score
         self.tech_score, self.tech_count = self.call_tech_score(self.cv_text)
         self.exp_years = self.call_exp_years(self.cv_text, self.exp_sections)
         self.education_data = self.education_info(self.education_sections)
@@ -179,7 +186,10 @@ class CV_Engine_Static:
             "Education_data": self.education_data,
             "CV_score_static": self.CV_score_static
         }
-    
+
+
+## Dynamic Analysis Pipeline Here
+## Gemini, XGBoost, Vector Similarity
 import os
 
 #API_KEY = os.getenv("GEMINI_API_KEY")
@@ -201,16 +211,21 @@ model = genai.GenerativeModel("gemini-1.5-flash")
 class CV_Engine_Dynamic:
     def __init__(self, cv_text, position_text, tech_score, tech_count, exp_years, degree_level, field_of_study):
         self.cv_text = cv_text
+        # position description text from form
         self.position_text = position_text
+        # other static analysis inputs for xgboost
         self.tech_score = tech_score
         self.tech_count = tech_count
         self.exp_years = exp_years
         self.degree_level = degree_level
         self.field_of_study = field_of_study
+        # Compute Job Fit Score if position text is provided
         if position_text:
             self.job_fit_score = self.compute_job_fit(cv_text, position_text)
 
+        # XGBoost Salary Prediction
         self.salary_prediction = self.get_salary_pred_xgboost(tech_score, tech_count, exp_years, degree_level, field_of_study)
+        # Gemini CV Analysis
         self.gemini_analysis = self.get_gemini_analyze(cv_text)
 
 

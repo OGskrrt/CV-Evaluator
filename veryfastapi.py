@@ -49,10 +49,12 @@ async def analyze_cv(file: UploadFile = File(...), position_text: str = Form(Non
             tmp_file_path = tmp_file.name
 
         try:
+            ############ ALL CV ANALYSIS PIPELINE HERE ############
+            # Get static analysis results
             cv_engine_static = CV_Engine_Static(tmp_file_path)
             results = cv_engine_static.return_all()
-            #print("Analysis results:", results)
 
+            # Get AI, xgboost and vector compare analysis results
             cv_engine_dynamic = CV_Engine_Dynamic(
                 cv_text=results["CV_text"],
                 position_text=position_text,
@@ -63,8 +65,8 @@ async def analyze_cv(file: UploadFile = File(...), position_text: str = Form(Non
                 field_of_study=results["Education_data"]["fields"][0] if results["Education_data"]["fields"] else "Other"
             )
             dynamic_results = cv_engine_dynamic.return_dynamic()
-            #print("Dynamic analysis results:", dynamic_results)
 
+            # Return results to HTML Page
             return JSONResponse(content={
                 "success": True,
                 "results": results,
