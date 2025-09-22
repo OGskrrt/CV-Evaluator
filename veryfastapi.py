@@ -63,7 +63,7 @@ async def analyze_cv(file: UploadFile = File(...), position_text: str = Form(Non
                 field_of_study=results["Education_data"]["fields"][0] if results["Education_data"]["fields"] else "Other"
             )
             dynamic_results = cv_engine_dynamic.return_dynamic()
-            print("Dynamic analysis results:", dynamic_results)
+            #print("Dynamic analysis results:", dynamic_results)
 
             return JSONResponse(content={
                 "success": True,

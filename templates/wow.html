@@ -48,9 +48,7 @@
       margin-bottom: 20px;
       transition: 0.3s;
     }
-    .upload-area:hover {
-      background: #fff7ed;
-    }
+    .upload-area:hover { background: #fff7ed; }
     .file-info { display: none; margin-bottom: 15px; text-align:center; }
     textarea {
       width: 100%;
@@ -67,6 +65,19 @@
       border-color: #ff6b35;
       box-shadow: 0 0 0 3px rgba(255,107,53,0.2);
     }
+    .gemini-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 15px;
+      padding: 20px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .sub-section { margin-top: 15px; }
+    .sub-section h4 { margin-bottom: 8px; color: #374151; }
+    .sub-section ul { padding-left: 20px; list-style: disc; }
+    .sub-section li { margin-bottom: 6px; color:#111827; }
+
     .analyze-btn {
       background: linear-gradient(135deg, #10b981, #059669);
       color: white;
@@ -80,9 +91,7 @@
       margin: 0 auto 20px auto;
       transition: transform 0.2s;
     }
-    .analyze-btn:hover {
-      transform: scale(1.05);
-    }
+    .analyze-btn:hover { transform: scale(1.05); }
     .loading { display: none; text-align: center; margin-top: 20px; }
     .loading-spinner {
       width: 50px; height: 50px;
@@ -113,9 +122,7 @@
     .info { background: linear-gradient(135deg,#3b82f6,#1d4ed8); }
     .purple { background: linear-gradient(135deg,#8b5cf6,#7c3aed); }
     .score-value { font-size:2.2rem; margin-bottom:8px; }
-    .section {
-      margin-bottom:25px;
-    }
+    .section { margin-bottom:25px; }
     .section h3 {
       margin-bottom:10px;
       color:#374151;
@@ -132,12 +139,15 @@
       margin:3px;
     }
     pre {
-      background:#1e293b;
+      background:#0f172a;
       color:#f8fafc;
-      padding:15px;
+      padding:20px;
       border-radius:15px;
       overflow:auto;
-      max-height:250px;
+      max-height:600px; /* daha büyük alan */
+      font-size:0.95rem;
+      line-height:1.5;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
     }
   </style>
 </head>
@@ -216,7 +226,9 @@
     function displayResults(staticR, dynamicR){
       const c = document.getElementById("results-container");
       c.style.display="block";
-
+        
+      const gem = dynamicR.Gemini_analysis || {};
+        
       c.innerHTML = `
         <div class="score-cards">
           <div class="score-card primary">
@@ -237,23 +249,47 @@
             <div>Degrees</div>
           </div>
         </div>
-
+    
         <div class="section">
           <h3>🎓 Education</h3>
           <p><b>Degrees:</b> ${staticR.Education_data?.degrees?.map(d=>`<span class="tag">${d}</span>`).join(" ") || "N/A"}</p>
           <p><b>Universities:</b> ${staticR.Education_data?.universities?.map(u=>`<span class="tag">${u}</span>`).join(" ") || "N/A"}</p>
           <p><b>Fields:</b> ${staticR.Education_data?.fields?.map(f=>`<span class="tag">${f}</span>`).join(" ") || "N/A"}</p>
         </div>
-
+    
         <div class="section">
           <h3>⚡ Dynamic Analysis</h3>
           <p><b>Job Fit Score :</b> ${dynamicR.Job_fit_score || "--"}%</p>
           <p><b>Salary Prediction (XGboost):</b> $${dynamicR.Salary_prediction?.toFixed(2) || "--"}</p>
-          <h4>Gemini Analysis</h4>
-          <pre>${JSON.stringify(dynamicR.Gemini_analysis,null,2)}</pre>
+        
+          <h3>🤖 Gemini Analysis</h3>
+          <div class="gemini-box">
+            <p><b>ATS Compatible:</b> ${gem.ats_compatible ? "✅ Yes" : "❌ No"}</p>
+        
+            <div class="sub-section">
+              <h4>🛠️ Technologies</h4>
+              <div>${gem.technologies?.map(t=>`<span class="tag">${t}</span>`).join(" ") || "N/A"}</div>
+            </div>
+        
+            <div class="sub-section">
+              <h4>💪 Strengths</h4>
+              <ul>${gem.strengths?.map(s=>`<li>${s}</li>`).join("") || "<li>N/A</li>"}</ul>
+            </div>
+        
+            <div class="sub-section">
+              <h4>⚠️ Weaknesses</h4>
+              <ul>${gem.weaknesses?.map(w=>`<li>${w}</li>`).join("") || "<li>N/A</li>"}</ul>
+            </div>
+        
+            <div class="sub-section">
+              <h4>💡 Suggestions</h4>
+              <ul>${gem.suggestions?.map(sug=>`<li>${sug}</li>`).join("") || "<li>N/A</li>"}</ul>
+            </div>
+          </div>
         </div>
       `;
     }
+
   </script>
 </body>
 </html>

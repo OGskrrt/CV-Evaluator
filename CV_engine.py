@@ -1,3 +1,4 @@
+from cgitb import text
 from pyexpat import features
 import fitz
 import re
@@ -29,7 +30,7 @@ class CV_Engine_Static:
         for page in doc:
             cv_text += page.get_text()
 
-        print(f"Extracted {len(cv_text)} characters from the CV.")
+        #print(f"Extracted {len(cv_text)} characters from the CV.")
         return cv_text
     
     def exp_section_text(self, cv_text):
@@ -164,8 +165,8 @@ class CV_Engine_Static:
         return round(min(score, 100), 1)
     
     def return_all(self):
-        print("Returning all extracted data and scores.")
-        print(f"Tech Score: {self.tech_score}, Tech Count: {self.tech_count}, Experience Years: {self.exp_years}, Education Data: {self.education_data}, CV Score Static: {self.CV_score_static}")
+        #print("Returning all extracted data and scores.")
+        #print(f"Tech Score: {self.tech_score}, Tech Count: {self.tech_count}, Experience Years: {self.exp_years}, Education Data: {self.education_data}, CV Score Static: {self.CV_score_static}")
         return {
             "CV_text": self.cv_text,
             "Experience_sections": self.exp_sections,
@@ -180,13 +181,22 @@ class CV_Engine_Static:
         }
     
 import os
-#import google.generativeai as genai
-#
-#genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-#
-#from google import genai
-#
-#client = genai.Client()
+
+#API_KEY = os.getenv("GEMINI_API_KEY")
+
+if os.path.exists("gemini_api_key.txt"):
+    with open("gemini_api_key.txt", "r") as f:
+        API_KEY = f.read()
+        #print(API_KEY)
+
+if API_KEY:
+    import google.generativeai as genai
+    genai.configure(api_key=API_KEY)
+    from google import genai
+    client = genai.Client(api_key=API_KEY)
+else:
+    client = None
+
 
 class CV_Engine_Dynamic:
     def __init__(self, cv_text, position_text, tech_score, tech_count, exp_years, degree_level, field_of_study):
@@ -220,7 +230,9 @@ class CV_Engine_Dynamic:
 
 
     def get_gemini_analyze(self, cv_text: str) -> dict:
-        """Gemini API ile CV analizini yapar"""
+        # API yoksa deterministik döndür
+        if client is None:
+            return {"error": "No API Key provided. Gemini API is not configured properly."}
 
         prompt = f"""
         You are an expert career advisor and ATS (Applicant Tracking System) consultant. 
@@ -244,14 +256,38 @@ class CV_Engine_Dynamic:
         - suggestions (list of strings)
         """
 
+        resp = client.models.generate_content(
+            model="gemini-2.0-flash",
+            contents=prompt
+        )
 
-        #response = client.models.generate_content(
-        #    model="gemini-2.5-flash",
-        #    contents=prompt,
-        #)
-        response = 'nice try didi'
+        import json, re
+        text = (resp.text or "").strip()
+        text = re.sub(r"^```json\s*", "", text, flags=re.IGNORECASE).strip()
+        text = re.sub(r"^```", "", text).strip()
+        text = re.sub(r"```$", "", text).strip()
+    
+        text = text.replace("\\n", "\n").replace("\\t", "\t")
 
-        return response
+        if "{" in text and "}" in text:
+            start = text.find("{")
+            end = text.rfind("}")
+            candidate = text[start:end + 1]
+        else:
+            candidate = text
+
+        try:
+            parsed = json.loads(candidate)
+            return {
+                "ats_compatible": bool(parsed.get("ats_compatible", False)),
+                "technologies": list(parsed.get("technologies", [])),
+                "strengths": list(parsed.get("strengths", [])),
+                "weaknesses": list(parsed.get("weaknesses", [])),
+                "suggestions": list(parsed.get("suggestions", [])),
+            }
+        except Exception:
+            return {"raw_text": text}
+
         
     
     def get_salary_pred_xgboost(self, tech_score, tech_count, exp_years, degree_level, field_of_study):
