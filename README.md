@@ -5,7 +5,7 @@ A FastAPI project that allows uploading CVs (PDFs) to generate **static analysis
 The front-end is a single page (`templates/wow.html`) served through FastAPI.
 
 
-*** Example CV to test engine is provided as CVVV.pdf ***
+***Example CV to test engine is provided as CVVV.pdf***
 
 
 ---
