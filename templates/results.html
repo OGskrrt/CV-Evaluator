@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Analysis Results - AI CV Evaluator</title>
+    <style>
+        /* ... senin CSS kodların aynı şekilde duruyor ... */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/" class="back-btn">← Back to Analyzer</a>
+            <h1 class="title">CV Analysis Results</h1>
+            <p class="subtitle">Detailed breakdown of your CV evaluation</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="loading">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Loading your CV analysis results...</div>
+        </div>
+
+        <!-- Error State -->
+        <div id="error" class="error-state" style="display: none;">
+            <div class="error-icon">⚠️</div>
+            <h2>No Results Found</h2>
+            <p>We couldn't find any CV analysis results. Please go back and analyze a CV first.</p>
+            <div class="actions">
+                <a href="/" class="btn btn-primary">Analyze New CV</a>
+            </div>
+        </div>
+
+        <!-- Results Content -->
+        <div id="results-content" style="display: none;">
+            <!-- Score Cards -->
+            <div class="score-cards">
+                <div class="score-card primary">
+                    <div class="score-value" id="overall-score">--</div>
+                    <div class="score-label">Overall Score</div>
+                    <div class="score-sublabel" id="score-rating">--</div>
+                </div>
+                
+                <div class="score-card success">
+                    <div class="score-value" id="tech-count">--</div>
+                    <div class="score-label">Technologies Found</div>
+                    <div class="score-sublabel">Tech Score: <span id="tech-score">--</span></div>
+                </div>
+                
+                <div class="score-card info">
+                    <div class="score-value" id="experience-years">--</div>
+                    <div class="score-label">Years Experience</div>
+                    <div class="score-sublabel">Professional Background</div>
+                </div>
+                
+                <div class="score-card purple">
+                    <div class="score-value" id="degree-count">--</div>
+                    <div class="score-label">Degrees Found</div>
+                    <div class="score-sublabel">Educational Background</div>
+                </div>
+            </div>
+
+            <!-- Sections Detected -->
+            <div class="details-section">
+                <h2 class="section-title">📋 CV Sections Detected</h2>
+                <div class="sections-grid" id="sections-grid"></div>
+            </div>
+
+            <!-- Education Details -->
+            <div class="details-section" id="education-section">
+                <h2 class="section-title">🎓 Education Details</h2>
+                <div class="education-details">
+                    <div class="detail-card">
+                        <div class="detail-title">Degrees</div>
+                        <div class="detail-content" id="degrees-list">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-title">Universities</div>
+                        <div class="detail-content" id="universities-list">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-title">Fields of Study</div>
+                        <div class="detail-content" id="fields-list">--</div>
+                    </div>
+                    <div class="detail-card" id="gpa-card" style="display: none;">
+                        <div class="detail-title">GPA</div>
+                        <div class="detail-content" id="gpa-value">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Information -->
+            <div class="details-section">
+                <h2 class="section-title">📄 File Information</h2>
+                <div class="education-details">
+                    <div class="detail-card">
+                        <div class="detail-title">Filename</div>
+                        <div class="detail-content" id="filename">--</div>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-title">File Size</div>
+                        <div class="detail-content" id="filesize">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="actions">
+                <a href="/" class="btn btn-primary">Analyze Another CV</a>
+                <button class="btn btn-secondary" onclick="window.print()">Print Results</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.INJECTED_RESULTS) {
+                displayResults(window.INJECTED_RESULTS);
+            } else {
+                showError();
+            }
+        });
+
+        function displayResults(results) {
+            // Hide loading, show content
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('results-content').style.display = 'block';
+
+            // Populate score cards
+            document.getElementById('overall-score').textContent = results.CV_score_static || '--';
+            document.getElementById('score-rating').textContent = getScoreRating(results.CV_score_static);
+            document.getElementById('tech-count').textContent = results.Tech_count || '--';
+            document.getElementById('tech-score').textContent = (results.Tech_score || 0).toFixed(1);
+            document.getElementById('experience-years').textContent = results.Exp_years || '--';
+            document.getElementById('degree-count').textContent = results.Education_data?.degrees?.length || '--';
+
+            // Sections
+            populateSections(results);
+            // Education
+            populateEducation(results.Education_data);
+
+            // File information (opsiyonel)
+            document.getElementById('filename').textContent = 'CV Analysis';
+            document.getElementById('filesize').textContent = 'N/A';
+        }
+
+        function populateSections(results) {
+            const sectionsGrid = document.getElementById('sections-grid');
+            const sections = [
+                { name: 'Experience', found: results.Experience_sections?.length > 0, icon: '💼' },
+                { name: 'Skills', found: results.Skills_sections?.length > 0, icon: '🛠️' },
+                { name: 'Education', found: results.Education_sections?.length > 0, icon: '🎓' },
+                { name: 'Projects', found: results.Projects_sections?.length > 0, icon: '📂' }
+            ];
+            sectionsGrid.innerHTML = sections.map(section => `
+                <div class="section-indicator ${section.found ? 'found' : 'missing'}">
+                    <div style="font-size: 1.5rem; margin-bottom: 10px;">${section.icon}</div>
+                    <div>${section.found ? '✅' : '❌'} ${section.name}</div>
+                </div>
+            `).join('');
+        }
+
+        function populateEducation(educationData) {
+            if (!educationData) return;
+            const degreesList = document.getElementById('degrees-list');
+            degreesList.innerHTML = educationData.degrees?.length > 0 
+                ? educationData.degrees.map(d => `<span class="tag">${d}</span>`).join('')
+                : 'No degrees found';
+            const universitiesList = document.getElementById('universities-list');
+            universitiesList.innerHTML = educationData.universities?.length > 0
+                ? educationData.universities.map(u => `<span class="tag">${u}</span>`).join('')
+                : 'No universities found';
+            const fieldsList = document.getElementById('fields-list');
+            fieldsList.innerHTML = educationData.fields?.length > 0
+                ? educationData.fields.map(f => `<span class="tag">${f}</span>`).join('')
+                : 'No fields specified';
+            if (educationData.gpa && educationData.gpa.length > 0) {
+                document.getElementById('gpa-card').style.display = 'block';
+                document.getElementById('gpa-value').textContent = educationData.gpa[0];
+            }
+        }
+
+        function getScoreRating(score) {
+            if (score >= 90) return "Excellent";
+            if (score >= 80) return "Very Good";
+            if (score >= 70) return "Good";
+            if (score >= 60) return "Average";
+            if (score >= 50) return "Below Average";
+            return "Needs Improvement";
+        }
+
+        function showError() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI CV Evaluator Engine</title>
+  <style>
+    /* ======= Upload sayfasının CSS'i ======= */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff8c42 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      box-shadow: 0 25px 50px rgba(255,107,53,0.2);
+      padding: 40px;
+      max-width: 800px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+    .title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff8c42 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #374151;
+      margin-bottom: 30px;
+    }
+    .upload-area {
+      border: 3px dashed #e5e7eb;
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    .file-info { display: none; margin-top: 10px; text-align:center; }
+    .analyze-btn {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: none;
+      margin: 20px auto;
+      display: block;
+    }
+    .loading { display: none; text-align: center; margin-top: 20px; }
+    .loading-spinner {
+      width: 40px; height: 40px;
+      border: 4px solid rgba(255,140,66,0.2);
+      border-top: 4px solid #ff8c42;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin { 0% {transform:rotate(0)} 100% {transform:rotate(360deg)} }
+
+    /* ======= Sonuç bölümü CSS ======= */
+    #results-container { display:none; margin-top:30px; }
+    .score-cards {
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+      gap:20px;
+      margin-bottom:20px;
+    }
+    .score-card {
+      padding:20px;
+      border-radius:15px;
+      text-align:center;
+      color:white;
+      font-weight:bold;
+    }
+    .primary { background: linear-gradient(135deg,#ff6b35,#f7931e); }
+    .success { background: linear-gradient(135deg,#10b981,#059669); }
+    .info { background: linear-gradient(135deg,#3b82f6,#1d4ed8); }
+    .purple { background: linear-gradient(135deg,#8b5cf6,#7c3aed); }
+    .score-value { font-size:2rem; margin-bottom:8px; }
+    .sections-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
+    .section-indicator {
+      padding:10px;
+      border-radius:10px;
+      text-align:center;
+      font-size:0.9rem;
+    }
+    .found { background:#dcfce7; color:#166534; }
+    .missing { background:#fee2e2; color:#b91c1c; }
+    .tag {
+      display:inline-block;
+      background:#ff6b35;
+      color:white;
+      padding:3px 8px;
+      border-radius:10px;
+      font-size:0.8rem;
+      margin:2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">🚀 AI CV Evaluator Engine</h1>
+    <p class="subtitle">Upload your CV and get instant results</p>
+
+    <!-- Upload -->
+    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+      <p>📄 Drop your CV here or click to browse</p>
+      <p style="font-size:0.9rem;color:#555;">Supports PDF up to 10MB</p>
+      <input type="file" id="fileInput" style="display:none" accept=".pdf" onchange="handleFileSelect(event)">
+    </div>
+
+    <div class="file-info" id="fileInfo">
+      <div id="fileName"></div>
+      <div id="fileSize"></div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeCV()">📊 Analyze CV</button>
+
+    <div class="loading" id="loading">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Analyzing your CV...</div>
+    </div>
+
+    <!-- Results -->
+    <div id="results-container">
+      <div class="score-cards">
+        <div class="score-card primary">
+          <div class="score-value" id="overall-score">--</div>
+          <div>Overall Score</div>
+          <div id="score-rating">--</div>
+        </div>
+        <div class="score-card success">
+          <div class="score-value" id="tech-count">--</div>
+          <div>Technologies</div>
+          <div>Tech Score: <span id="tech-score">--</span></div>
+        </div>
+        <div class="score-card info">
+          <div class="score-value" id="experience-years">--</div>
+          <div>Experience</div>
+        </div>
+        <div class="score-card purple">
+          <div class="score-value" id="degree-count">--</div>
+          <div>Degrees</div>
+        </div>
+      </div>
+
+      <h3>📋 Sections Detected</h3>
+      <div class="sections-grid" id="sections-grid"></div>
+
+      <h3 style="margin-top:20px;">🎓 Education Details</h3>
+      <div id="degrees-list">--</div>
+      <div id="universities-list">--</div>
+      <div id="fields-list">--</div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFile = null;
+    function handleFileSelect(e){
+      const file = e.target.files[0];
+      if(file && file.type==="application/pdf"){
+        selectedFile=file;
+        document.getElementById("fileName").textContent="File: "+file.name;
+        document.getElementById("fileSize").textContent="Size: "+(file.size/1024/1024).toFixed(2)+" MB";
+        document.getElementById("fileInfo").style.display="block";
+        document.getElementById("analyzeBtn").style.display="block";
+      } else {
+        alert("Please upload a PDF file.");
+      }
+    }
+
+    async function analyzeCV(){
+      if(!selectedFile){ alert("Select a PDF first"); return; }
+      document.getElementById("loading").style.display="block";
+      document.getElementById("analyzeBtn").style.display="none";
+
+      const formData=new FormData();
+      formData.append("file",selectedFile);
+
+      try{
+        const res=await fetch("/analyze",{method:"POST",body:formData});
+        const data=await res.json();
+        document.getElementById("loading").style.display="none";
+
+        if(data.success){
+          displayResults(data.results);
+        } else {
+          alert("Analysis failed: "+(data.error||"Unknown error"));
+          document.getElementById("analyzeBtn").style.display="block";
+        }
+      }catch(err){
+        alert("Network error: "+err.message);
+        document.getElementById("loading").style.display="none";
+        document.getElementById("analyzeBtn").style.display="block";
+      }
+    }
+
+    function displayResults(r){
+      document.getElementById("results-container").style.display="block";
+      document.getElementById("overall-score").textContent=r.CV_score_static||"--";
+      document.getElementById("score-rating").textContent=getScoreRating(r.CV_score_static);
+      document.getElementById("tech-count").textContent=r.Tech_count||"--";
+      document.getElementById("tech-score").textContent=(r.Tech_score||0).toFixed(1);
+      document.getElementById("experience-years").textContent=r.Exp_years||"--";
+      document.getElementById("degree-count").textContent=r.Education_data?.degrees?.length||"--";
+
+      const sections=[
+        {name:"Experience",found:r.Experience_sections?.length>0,icon:"💼"},
+        {name:"Skills",found:r.Skills_sections?.length>0,icon:"🛠️"},
+        {name:"Education",found:r.Education_sections?.length>0,icon:"🎓"},
+        {name:"Projects",found:r.Projects_sections?.length>0,icon:"📂"},
+      ];
+      document.getElementById("sections-grid").innerHTML=sections.map(s=>
+        `<div class="section-indicator ${s.found?"found":"missing"}">
+          ${s.icon} ${s.name}
+        </div>`).join("");
+
+      document.getElementById("degrees-list").innerHTML = r.Education_data?.degrees?.length
+        ? r.Education_data.degrees.map(d=>`<span class="tag">${d}</span>`).join("")
+        : "No degrees";
+      document.getElementById("universities-list").innerHTML = r.Education_data?.universities?.length
+        ? r.Education_data.universities.map(u=>`<span class="tag">${u}</span>`).join("")
+        : "No universities";
+      document.getElementById("fields-list").innerHTML = r.Education_data?.fields?.length
+        ? r.Education_data.fields.map(f=>`<span class="tag">${f}</span>`).join("")
+        : "No fields";
+    }
+
+    function getScoreRating(score){
+      if(score>=90) return "Excellent";
+      if(score>=80) return "Very Good";
+      if(score>=70) return "Good";
+      if(score>=60) return "Average";
+      if(score>=50) return "Below Average";
+      return "Needs Improvement";
+    }
+  </script>
+</body>
+</html>
