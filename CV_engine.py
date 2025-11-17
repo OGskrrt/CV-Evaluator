@@ -1,10 +1,7 @@
-from cgitb import text
-from pyexpat import features
 import fitz
 import re
 import joblib
 import pandas as pd
-from pyparsing import col
 import CE_tech_weights as t_w
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -161,10 +158,10 @@ class CV_Engine_Static:
         if gpa_values:
             try:
                 gpa = float(gpa_values[0])
-                if gpa > 4.0:  # 100’lük sistemdeyse
+                if gpa > 4.0:  # Convert from 100-point scale to 4.0 scale
                     gpa = gpa / 25.0
                 gpa_score = min((gpa / 4.0) * 20, 20)
-            except:
+            except (ValueError, TypeError, IndexError):
                 gpa_score = 0
 
         # --- Final Score ---
@@ -192,21 +189,21 @@ class CV_Engine_Static:
 ## Gemini, XGBoost, Vector Similarity
 import os
 
-#API_KEY = os.getenv("GEMINI_API_KEY")
+# Try environment variable first, then fall back to file
+API_KEY = os.getenv("GEMINI_API_KEY")
 
-if os.path.exists("gemini_api_key.txt"):
+if not API_KEY and os.path.exists("gemini_api_key.txt"):
     with open("gemini_api_key.txt", "r") as f:
-        API_KEY = f.read()
-        #print(API_KEY)
+        API_KEY = f.read().strip()
 
 if API_KEY:
     import google.generativeai as genai
     genai.configure(api_key=API_KEY)
     client = genai
+    model = genai.GenerativeModel("gemini-1.5-flash")
 else:
     client = None
-
-model = genai.GenerativeModel("gemini-1.5-flash") 
+    model = None 
 
 class CV_Engine_Dynamic:
     def __init__(self, cv_text, position_text, tech_score, tech_count, exp_years, degree_level, field_of_study):
@@ -245,11 +242,11 @@ class CV_Engine_Dynamic:
 
 
     def get_gemini_analyze(self, cv_text: str) -> dict:
-        if client is None:
+        if client is None or model is None:
             return {"error": "No API Key provided. Gemini API is not configured properly."}
 
         prompt = f"""
-        You are an expert career advisor and ATS (Applicant Tracking System) consultant. 
+        You are an expert career advisor and ATS (Applicant Tracking System) consultant.
         Carefully analyze the following CV:
 
         CV Content:

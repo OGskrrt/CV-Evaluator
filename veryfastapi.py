@@ -31,9 +31,6 @@ def home_page():
 async def health_check():
     return {"status": "healthy", "message": "CV Evaluator API is running"}
 
-cv_engine_static_results = {}
-cv_engine_dynamic_results = {}
-
 @app.post("/analyze")
 async def analyze_cv(file: UploadFile = File(...), position_text: str = Form(None)):
     try:

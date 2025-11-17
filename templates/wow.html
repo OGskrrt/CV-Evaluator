@@ -187,6 +187,15 @@
 
   <script>
     let selectedFile = null;
+
+    // HTML escape function to prevent XSS
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
     function handleFileSelect(e){
       const file = e.target.files[0];
       if(file && file.type==="application/pdf"){
@@ -226,64 +235,64 @@
     function displayResults(staticR, dynamicR){
       const c = document.getElementById("results-container");
       c.style.display="block";
-        
+
       const gem = dynamicR.Gemini_analysis || {};
-        
+
       c.innerHTML = `
         <div class="score-cards">
           <div class="score-card primary">
-            <div class="score-value">${staticR.CV_score_static||"--"}</div>
+            <div class="score-value">${escapeHtml(String(staticR.CV_score_static||"--"))}</div>
             <div>Overall Score</div>
           </div>
           <div class="score-card success">
-            <div class="score-value">${staticR.Tech_count||"--"}</div>
+            <div class="score-value">${escapeHtml(String(staticR.Tech_count||"--"))}</div>
             <div>Technologies</div>
-            <div>Tech Score: ${staticR.Tech_score?.toFixed(1)||"--"}</div>
+            <div>Tech Score: ${escapeHtml(String(staticR.Tech_score?.toFixed(1)||"--"))}</div>
           </div>
           <div class="score-card info">
-            <div class="score-value">${staticR.Exp_years||"--"}</div>
+            <div class="score-value">${escapeHtml(String(staticR.Exp_years||"--"))}</div>
             <div>Experience (years)</div>
           </div>
           <div class="score-card purple">
-            <div class="score-value">${staticR.Education_data?.degrees?.length||"--"}</div>
+            <div class="score-value">${escapeHtml(String(staticR.Education_data?.degrees?.length||"--"))}</div>
             <div>Degrees</div>
           </div>
         </div>
-    
+
         <div class="section">
           <h3>🎓 Education</h3>
-          <p><b>Degrees:</b> ${staticR.Education_data?.degrees?.map(d=>`<span class="tag">${d}</span>`).join(" ") || "N/A"}</p>
-          <p><b>Universities:</b> ${staticR.Education_data?.universities?.map(u=>`<span class="tag">${u}</span>`).join(" ") || "N/A"}</p>
-          <p><b>Fields:</b> ${staticR.Education_data?.fields?.map(f=>`<span class="tag">${f}</span>`).join(" ") || "N/A"}</p>
+          <p><b>Degrees:</b> ${staticR.Education_data?.degrees?.map(d=>`<span class="tag">${escapeHtml(d)}</span>`).join(" ") || "N/A"}</p>
+          <p><b>Universities:</b> ${staticR.Education_data?.universities?.map(u=>`<span class="tag">${escapeHtml(u)}</span>`).join(" ") || "N/A"}</p>
+          <p><b>Fields:</b> ${staticR.Education_data?.fields?.map(f=>`<span class="tag">${escapeHtml(f)}</span>`).join(" ") || "N/A"}</p>
         </div>
-    
+
         <div class="section">
           <h3>⚡ Dynamic Analysis</h3>
-          <p><b>Job Fit Score :</b> ${dynamicR.Job_fit_score || "--"}%</p>
-          <p><b>Salary Prediction (XGboost):</b> $${dynamicR.Salary_prediction?.toFixed(2) || "--"}</p>
-        
+          <p><b>Job Fit Score :</b> ${escapeHtml(String(dynamicR.Job_fit_score || "--"))}%</p>
+          <p><b>Salary Prediction (XGboost):</b> $${escapeHtml(String(dynamicR.Salary_prediction?.toFixed(2) || "--"))}</p>
+
           <h3>🤖 Gemini Analysis</h3>
           <div class="gemini-box">
             <p><b>ATS Compatible:</b> ${gem.ats_compatible ? "✅ Yes" : "❌ No"}</p>
-        
+
             <div class="sub-section">
               <h4>🛠️ Technologies</h4>
-              <div>${gem.technologies?.map(t=>`<span class="tag">${t}</span>`).join(" ") || "N/A"}</div>
+              <div>${gem.technologies?.map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join(" ") || "N/A"}</div>
             </div>
-        
+
             <div class="sub-section">
               <h4>💪 Strengths</h4>
-              <ul>${gem.strengths?.map(s=>`<li>${s}</li>`).join("") || "<li>N/A</li>"}</ul>
+              <ul>${gem.strengths?.map(s=>`<li>${escapeHtml(s)}</li>`).join("") || "<li>N/A</li>"}</ul>
             </div>
-        
+
             <div class="sub-section">
               <h4>⚠️ Weaknesses</h4>
-              <ul>${gem.weaknesses?.map(w=>`<li>${w}</li>`).join("") || "<li>N/A</li>"}</ul>
+              <ul>${gem.weaknesses?.map(w=>`<li>${escapeHtml(w)}</li>`).join("") || "<li>N/A</li>"}</ul>
             </div>
-        
+
             <div class="sub-section">
               <h4>💡 Suggestions</h4>
-              <ul>${gem.suggestions?.map(sug=>`<li>${sug}</li>`).join("") || "<li>N/A</li>"}</ul>
+              <ul>${gem.suggestions?.map(sug=>`<li>${escapeHtml(sug)}</li>`).join("") || "<li>N/A</li>"}</ul>
             </div>
           </div>
         </div>
